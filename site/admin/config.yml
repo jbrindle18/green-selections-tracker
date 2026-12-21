@@ -1320,6 +1320,11 @@ collections:
         media_folder: /site/photos
         public_folder: photos
         hint: "A headshot. It's shown small and round, so a square-ish photo with the face in the middle works best."
+      - name: democracyClubId
+        label: Democracy Club ID
+        widget: string
+        required: false
+        hint: "The number from their candidates.democracyclub.org.uk/person/ page. Leave blank to match by name, or write none if they have no record."
       - name: greensOrganise
         label: Endorsed by Greens Organise
         widget: boolean

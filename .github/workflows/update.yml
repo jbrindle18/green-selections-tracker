@@ -3,6 +3,8 @@ name: Update data and publish
 # Runs whenever data is saved (from /admin/ or a merged hub pull request).
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "30 5 * * *" # picks up new Democracy Club results
   push:
     branches: [main]
     paths-ignore: ["site/data/**"]
@@ -21,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # build_data.py lists recent changes from the history of content/
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,10 +33,10 @@ jobs:
       - name: Commit data changes (keeps a history of every update)
         id: commit
         run: |
-          if [ -n "$(git status --porcelain site/data)" ]; then
+          if [ -n "$(git status --porcelain site/data data/democracyclub-cache.json)" ]; then
             git config user.name "tracker-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add site/data
+            git add site/data data/democracyclub-cache.json
             git commit -m "Rebuild site data"
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"

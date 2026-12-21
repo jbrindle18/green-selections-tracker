@@ -5,124 +5,103 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Green selections tracker: candidates for the next general election in England and Wales</title>
   <meta name="description" content="An unofficial tracker of Green Party of England and Wales candidate selections for the next general election: who is standing for selection, who has won, and when nominations and ballots open and close.">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
-  <a class="skip" href="#seats">Skip to the seat list</a>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap">
-      <h1>Green selections tracker</h1>
-      <p class="lede">How far each local Green party in England and Wales has got with choosing its candidate for the next general election, seat by seat. Built from public announcements by local parties, the national party and the press.</p>
-      <p class="meta"><span id="updated">Loading…</span> · Unofficial, not run by or affiliated with the Green Party.</p>
+      <a class="brand" href="#/">Green selections tracker</a>
+      <form class="find" id="find" role="search">
+        <label for="find-q" class="visually-hidden">Find a constituency by postcode or name</label>
+        <input id="find-q" type="search" placeholder="Postcode or constituency" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find-list">
+        <button type="submit" class="btn line-light">Find</button>
+        <datalist id="seat-names"></datalist>
+        <ul id="find-list" class="find-list" role="listbox" aria-label="Matching constituencies" hidden></ul>
+        <p id="find-msg" class="find-msg" role="status"></p>
+      </form>
+      <nav class="header-links" aria-label="Site">
+        <a href="#/changes">Recent changes</a>
+        <a class="btn bright" href="#/suggest">Suggest an edit</a>
+      </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <section aria-labelledby="h-stats">
-      <h2 id="h-stats" class="visually-hidden">Headline figures</h2>
-      <div class="stats" id="stats"></div>
-    </section>
-
-    <section class="card" aria-labelledby="h-progress">
-      <h2 id="h-progress">Where every seat has got to</h2>
-      <div id="progress" class="progress"></div>
-      <ul id="legend" class="legend"></ul>
-    </section>
-
-    <div class="grid-2">
-      <section class="card" aria-labelledby="h-map">
-        <div class="card-head">
-          <h2 id="h-map">Map</h2>
-          <p class="hint">One hexagon per constituency. Select one for details. Zoom with + and −, a pinch or Ctrl + scroll, and drag to move around.</p>
-        </div>
-        <div class="map-controls">
-          <div class="seg-toggle" role="group" aria-label="Hexagon size">
-            <button type="button" data-size="vote" aria-pressed="true">Size by 2024 Green vote</button>
-            <button type="button" data-size="equal" aria-pressed="false">Equal size</button>
+  <div id="main">
+    <!-- Home -->
+    <div id="view-home" class="view">
+      <h1 class="visually-hidden">Green Party candidate selections</h1>
+      <main class="wrap home">
+        <div class="home-grid">
+          <div class="map-col">
+            <div class="map-wrap">
+              <div class="map-tools">
+                <div class="map-style" role="group" aria-label="Map style">
+                  <button type="button" data-view="hex" aria-pressed="true">Hexagons</button><button type="button" data-view="geo" aria-pressed="false">Map</button>
+                </div>
+              </div>
+              <div id="map" class="map"></div>
+            </div>
+            <ul id="key" class="key" aria-label="Key. Select a stage to show only those seats."></ul>
           </div>
-          <div id="size-key" class="size-key" aria-hidden="true"></div>
+          <aside class="side">
+            <section id="panel" class="panel" aria-live="polite"></section>
+            <section class="deadlines" aria-labelledby="h-deadlines">
+              <h2 id="h-deadlines">Deadlines</h2>
+              <ol id="deadlines" class="rows"></ol>
+              <p id="quiet" class="quiet"></p>
+            </section>
+          </aside>
         </div>
-        <div id="map" class="map"></div>
-      </section>
 
-      <div class="stack">
-        <section class="card" aria-labelledby="h-upcoming">
-          <h2 id="h-upcoming">Coming up</h2>
-          <ol id="upcoming" class="timeline"></ol>
+        <section id="seats" class="block" aria-labelledby="h-seats">
+          <div class="block-head">
+            <h2 id="h-seats">Seats with news</h2>
+            <label class="check"><input type="checkbox" id="show-all"> Show all <span id="total-seats">575</span></label>
+          </div>
+          <p id="filter-note" class="filter-note" hidden></p>
+          <div class="table-wrap">
+            <table class="seats">
+              <thead><tr>
+                <th scope="col">Constituency</th>
+                <th scope="col">Stage</th>
+                <th scope="col">Next date</th>
+                <th scope="col">Candidates</th>
+                <th scope="col" class="num">Green vote 2024</th>
+              </tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div id="more"></div>
         </section>
-        <section class="card" aria-labelledby="h-latest">
-          <h2 id="h-latest">Latest candidates added</h2>
-          <ol id="latest" class="feed"></ol>
+
+        <section id="changes" class="block" aria-labelledby="h-changes">
+          <h2 id="h-changes">Recent changes</h2>
+          <ol id="change-list" class="rows changes"></ol>
+          <div id="more-changes"></div>
         </section>
-      </div>
+      </main>
     </div>
 
-    <section class="card" id="seats" aria-labelledby="h-seats">
-      <div class="card-head">
-        <div class="section-head">
-          <div><h2 id="h-seats">All seats</h2>
-          <p class="hint" id="count" aria-live="polite"></p></div>
-          <a class="btn" href="#suggest">Missing a candidate or selection? Tell us</a>
-        </div>
-      </div>
-      <div class="filters" role="search">
-        <label>Search <input type="search" id="q" placeholder="Constituency or candidate"></label>
-        <label>Status <select id="f-status"><option value="">All statuses</option></select></label>
-        <label>Region <select id="f-region"><option value="">All regions</option></select></label>
-        <label class="check"><input type="checkbox" id="f-news" checked> Only seats with news</label>
-      </div>
-      <div class="table-wrap">
-        <table class="seats">
-          <thead><tr>
-            <th scope="col">Constituency</th>
-            <th scope="col">Status</th>
-            <th scope="col">Campaigning allowed?</th>
-            <th scope="col">Candidates</th>
-            <th scope="col">Next date</th>
-            <th scope="col">Region</th>
-          </tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </section>
+    <!-- Seat page -->
+    <div id="view-seat" class="view" hidden></div>
 
-    <section class="card" id="suggest" aria-labelledby="h-suggest">
-      <h2 id="h-suggest">Tell us what's missing</h2>
-      <p class="hint">We add candidates by hand, so we rely on people sending them in. Please only share things that have been announced publicly.</p>
-      <form id="suggest-form" class="suggest">
-        <label class="wide">Constituency
-          <input name="seat" list="seat-names" required autocomplete="off">
-          <datalist id="seat-names"></datalist>
-        </label>
-        <label class="wide">Details
-          <textarea name="details" rows="3" required placeholder="Who is standing, key dates, how members vote…"></textarea>
-        </label>
-        <label class="wide">Links (social media)
-          <textarea name="links" rows="3" required placeholder="One link per line: Instagram, X, Bluesky, local party website…"></textarea>
-        </label>
-        <label class="hp" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
-        <div class="wide actions"><button type="submit" class="btn">Send</button> <span id="suggest-msg" class="small" role="status"></span></div>
-      </form>
-    </section>
-    <section class="card about" aria-labelledby="h-about">
-      <h2 id="h-about">About this tracker</h2>
-      <p>Local Green parties choose their own parliamentary candidates. The party's constitution asks each local party to set a democratic procedure, and national guidance is not binding, so how nominations, hustings and ballots run differs from place to place.</p>
-      <p>Which seats are selecting, and their deadlines and campaigning rules, come from the Green Party's candidate hub for members. We are adding candidates manually, and need people to send them in for us to find them all. <a href="#suggest">Tell us about a missing candidate or selection</a>.</p>
-      <p class="small">Seat list: ONS Westminster Parliamentary Constituencies (July 2024). Map layout: Open Innovations hexmaps (MIT licence). 2024 Green vote shares: Democracy Club candidate data.</p>
-    </section>
-  </main>
+    <!-- Suggest an edit -->
+    <div id="view-suggest" class="view" hidden></div>
+  </div>
+
   <footer class="site-footer">
     <div class="wrap">
-      <p class="small">Problems or errors with this site? Email <a href="mailto:joe@joebrindle.uk">joe@joebrindle.uk</a>.</p>
+      <p>Unofficial. Not run by the Green Party of England and Wales. Local parties choose their own candidates and set their own process, so nominations, hustings and ballots differ from place to place.</p>
+      <p>Seat list from the ONS. Hex layout from Open Innovations hexmaps (MIT licence). Constituency boundaries from the ONS, Open Government Licence, contains OS data © Crown copyright and database right 2024. Results from Democracy Club. Local party areas from the Green Party's <a href="https://greenparty.org.uk/get-involved/find-your-local-party/">local party finder</a>. Past elections drawn as in <a href="https://cadrify.org">Cadrify</a>. Problems with the site? Email <a href="mailto:joe@joebrindle.uk">joe@joebrindle.uk</a>.</p>
     </div>
   </footer>
 
-  <dialog id="detail" aria-labelledby="d-title">
-    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
-    <div id="d-body"></div>
-  </dialog>
+  <div id="cand-card" class="cand-card" role="tooltip" hidden></div>
   <div id="tip" class="tip" role="tooltip" hidden></div>
-
-  <script src="app.js?v=21" type="module"></script>
+  <script src="app.js?v=43" type="module"></script>
 </body>
 </html>

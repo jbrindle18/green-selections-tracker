@@ -14,8 +14,12 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dc_records  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "site", "data", "data.json")
@@ -90,6 +94,121 @@ def url(v, where):
         warnings.append(f"{where}: source '{v}' is not a link, left out")
         return ""
     return v
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True, check=True).stdout
+
+
+def json_at(rev, path):
+    """A content file as it was at a commit, or None if it didn't exist (or isn't valid JSON)."""
+    try:
+        return json.loads(git("show", f"{rev}:{path}"))
+    except (subprocess.CalledProcessError, ValueError):
+        return None
+
+
+def long_date(d):
+    try:
+        x = datetime.strptime(date(d, "change")[:10], "%Y-%m-%d")
+    except ValueError:
+        return ""
+    return f"{x.day} {x.strftime('%B')}"
+
+
+def join_names(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def selection_change(old, new):
+    """Plain sentences for what changed in a seat's selection file."""
+    if new is None:
+        return []
+    old = old or {}
+    get = lambda d, k: clean(str(d.get(k) or ""))
+    out = []
+    changed = lambda k: get(new, k) != get(old, k) and long_date(get(new, k))
+    status = get(new, "status")
+    if status != get(old, "status") and status and not (status == "Selected" and get(new, "selected")):
+        out.append(f"Stage {'changed' if old else 'set'} to {status}.")
+
+    def span(label, a, b):
+        da, db = long_date(get(new, a)), long_date(get(new, b))
+        if da and db and (changed(a) or changed(b)):
+            if da.split()[1] == db.split()[1]:
+                da = da.split()[0]
+            out.append(f"{label} {da} to {db}.")
+        elif changed(a):
+            out.append(f"{label} open {da}." if label != "Ballot" else f"Ballot opens {da}.")
+        elif changed(b):
+            out.append(f"{label} close {db}." if label != "Ballot" else f"Ballot closes {db}.")
+    span("Nominations", "nomOpen", "nomClose")
+    span("Ballot", "ballotOpen", "ballotClose")
+    if changed("result") and get(new, "result") != get(new, "ballotClose"):
+        out.append(f"Result due {long_date(get(new, 'result'))}.")
+    if get(new, "selected") != get(old, "selected") and get(new, "selected"):
+        out.append(f"{get(new, 'selected')} selected.")
+    if get(new, "campaigning") != get(old, "campaigning") and get(new, "campaigning") in ("allowed", "not allowed"):
+        out.append(f"Campaigning {get(new, 'campaigning')}.")
+    note = get(new, "notes")
+    if note != get(old, "notes") and note and len(note) <= 160:
+        out.append(note if note.endswith(".") else note + ".")
+    return out
+
+
+def recent_changes(code_by_name, limit=200):
+    """What changed in content/, newest first, from the git history.
+
+    Each entry is one seat on one commit, written as plain sentences. Needs the full
+    history (fetch-depth: 0 in the publish workflow); returns [] without git.
+    """
+    try:
+        log = git("log", "-n", "400", "--no-renames", "--format=%x00%H %cs", "--name-status", "--", "content/")
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    entries = []
+    for block in log.split("\x00")[1:]:
+        lines = [l for l in block.splitlines() if l.strip()]
+        sha, day = lines[0].split()
+        by_seat = {}  # seat code -> {"text": [...], "added": [...], "source": ""}
+        for line in lines[1:]:
+            kind, path = line.split("\t", 1)
+            folder = path.split("/")[1] if path.count("/") >= 2 else ""
+            new = None if kind == "D" else json_at(sha, path)
+            old = None if kind == "A" else json_at(sha + "^", path)
+            doc = new or old or {}
+            code = code_by_name.get(clean(doc.get("seat")).lower())
+            if not code:
+                continue
+            e = by_seat.setdefault(code, {"text": [], "added": [], "moved": {}, "source": ""})
+            if folder == "selections":
+                e["text"] += selection_change(old, new)
+                e["source"] = e["source"] or clean(doc.get("source"))
+            elif folder == "candidates":
+                name = clean(doc.get("name"))
+                if not name:
+                    continue
+                if new is None:
+                    e["text"].append(f"Removed {name}.")
+                elif old is None:
+                    e["added"].append(name)
+                elif clean(new.get("status")) != clean(old.get("status")):
+                    e["moved"].setdefault(clean(new.get("status")).lower(), []).append(name)
+                if new is not None:
+                    e["source"] = e["source"] or clean(new.get("source")) or clean(new.get("social"))
+        for code, e in by_seat.items():
+            text = list(e["text"])
+            for status, names in e["moved"].items():
+                text.append(f"{join_names(sorted(names))} {'is' if len(names) == 1 else 'are'} now {status}.")
+            if e["added"]:
+                n = len(e["added"])
+                text.insert(0, f"Added {join_names(sorted(e['added']))} as {'a candidate' if n == 1 else 'candidates'}.")
+            if text:
+                src = e["source"] if e["source"].startswith(("http://", "https://")) else ""
+                entries.append({"date": day, "code": code, "text": " ".join(text), "source": src})
+        if len(entries) >= limit:
+            break
+    return entries[:limit]
 
 
 def main():
@@ -175,11 +294,21 @@ def main():
         })
     candidates.sort(key=lambda c: (c["announced"], c["name"]))
 
+    # Past contests from Democracy Club. Keep the last build's records if it can't be reached.
+    previous = {}
+    if os.path.exists(OUT):
+        previous = {c["name"]: c.get("record") for c in json.load(open(OUT, encoding="utf-8")).get("candidates", [])}
+    sources = {clean(d.get("name")): d.get("democracyClubId") for d in read_folder("candidates")}
+    dc_records.add_records(candidates, sources, previous)
+    dc_records.general_election_2024(os.path.join(ROOT, "site", "data", "results-2024.json"))
+    dc_records.seat_histories(os.path.join(ROOT, "site", "data", "history"))
+
     data = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "seatStatuses": SEAT_STATUSES,
         "seats": seats,
         "candidates": candidates,
+        "changes": recent_changes(code_by_name),
     }
     for w in warnings:
         print("WARNING:", w, file=sys.stderr)
