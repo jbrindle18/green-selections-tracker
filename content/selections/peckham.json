@@ -1,9 +1,9 @@
 {
  "seat": "Peckham",
- "status": "Nominations open",
+ "status": "Nominations closed",
  "selected": "",
  "nomOpen": "",
- "nomClose": "2026-12-21",
+ "nomClose": "2026-12-18",
  "nomCloseTime": "",
  "hustings": "",
  "ballotOpen": "",
@@ -12,6 +12,6 @@
  "campaigning": "allowed",
  "method": "Local members' ballot after nominations (each applicant needs two local nominators), party due diligence and an interview. Run by Lambeth Green Party alongside Streatham and Croydon North.",
  "source": "https://members25.greenparty.org.uk/candidates/",
- "notes": "Nominations reopened until 21 December to attract more applicants under 30.",
- "lastChecked": "2026-12-20"
+ "notes": "Nominations were reopened to attract more applicants under 30.",
+ "lastChecked": "2026-12-26"
 }
