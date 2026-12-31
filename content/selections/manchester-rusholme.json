@@ -1,0 +1,18 @@
+{
+ "seat": "Manchester Rusholme",
+ "status": "Timetable announced",
+ "selected": "",
+ "nomOpen": "2027-01-13",
+ "nomOpenTime": "",
+ "nomClose": "2027-01-23",
+ "nomCloseTime": "",
+ "hustings": "2027-02-03",
+ "ballotOpen": "2027-02-04",
+ "ballotClose": "2027-02-10",
+ "result": "",
+ "campaigning": "allowed",
+ "method": "",
+ "source": "",
+ "notes": "Campaigning allowed from 13 January to 10 February. Nominations may reopen 23–26 January if necessary.",
+ "lastChecked": "2026-12-31"
+}
